@@ -1,0 +1,688 @@
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700&display=swap');
+
+/* ===== משתנים ===== */
+:root {
+  --bg: #1a1a2e;
+  --bg-card: #16213e;
+  --bg-player: #0f3460;
+  --accent: #e94560;
+  --text: #eaeaea;
+  --text-muted: #888;
+  --player-height: 90px;
+}
+
+/* ===== בסיס ===== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  direction: rtl;
+}
+
+body {
+  font-family: 'Heebo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: calc(var(--player-height) + 20px);
+}
+
+/* ===== מסך סיסמה ===== */
+#lock-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+#lock-screen.hidden {
+  display: none;
+}
+
+/* בזמן בדיקת מפתח שמור לא מציגים את תיבת הסיסמה */
+#lock-screen.checking #lock-box {
+  visibility: hidden;
+}
+
+#lock-box {
+  text-align: center;
+  padding: 40px 32px;
+  background: var(--bg-card);
+  border-radius: 24px;
+  width: 88%;
+  max-width: 340px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+#lock-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+}
+
+#lock-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+#lock-sub {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+#lock-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 2px solid rgba(255,255,255,0.1);
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.1rem;
+  text-align: center;
+  outline: none;
+  margin-bottom: 14px;
+  transition: border-color 0.2s;
+}
+
+#lock-input:focus {
+  border-color: var(--accent);
+}
+
+#lock-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+#lock-btn:disabled {
+  opacity: 0.6;
+}
+
+#lock-btn:active {
+  opacity: 0.85;
+  transform: scale(0.98);
+}
+
+#lock-error {
+  margin-top: 14px;
+  font-size: 0.9rem;
+  color: var(--accent);
+  min-height: 20px;
+}
+
+/* ===== מסך כניסה ===== */
+#intro-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  isolation: isolate;
+  transition: opacity 0.5s ease;
+}
+
+#intro-screen.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#intro-screen.hidden {
+  display: none;
+}
+
+#intro-bg {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  background-image: url('icons/icon-512.png');
+  filter: blur(40px) brightness(0.25) saturate(1.4);
+  z-index: 0;
+}
+
+#intro-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 40px 32px;
+  gap: 16px;
+}
+
+#intro-img {
+  width: 220px;
+  height: 220px;
+  border-radius: 40px;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.8);
+  animation: float 4s ease-in-out infinite;
+}
+
+#intro-title {
+  font-size: 2.2rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 1px;
+}
+
+#intro-sub {
+  font-size: 1rem;
+  color: var(--text-muted);
+  letter-spacing: 3px;
+  margin-top: -4px;
+}
+
+#intro-btn {
+  margin-top: 24px;
+  padding: 16px 52px;
+  border-radius: 50px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 32px rgba(233,69,96,0.5);
+  transition: opacity 0.2s, transform 0.15s;
+}
+
+#intro-btn:active {
+  opacity: 0.85;
+  transform: scale(0.97);
+}
+
+/* ===== נגן מלא ===== */
+#now-playing {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(env(safe-area-inset-top), 20px) 24px max(env(safe-area-inset-bottom), 24px);
+  transform: translateY(100%);
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+#now-playing.visible {
+  transform: translateY(0);
+}
+
+#np-bg {
+  position: absolute;
+  inset: -50px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(50px) brightness(0.18) saturate(1.6);
+  z-index: 0;
+}
+
+#np-top {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0 16px;
+}
+
+#np-close {
+  background: rgba(255,255,255,0.12);
+  border: none;
+  color: var(--text);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+#np-close:active {
+  background: rgba(255,255,255,0.22);
+}
+
+#np-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+#np-artwork-wrap {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+#np-img {
+  width: min(68vw, 280px);
+  height: min(68vw, 280px);
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 28px;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.85);
+  object-fit: contain;
+}
+
+#np-info {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+#np-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+#np-number {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+#np-progress-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+#np-progress-container {
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,0.18);
+  border-radius: 2px;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+#np-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.3s linear;
+}
+
+#np-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+#np-controls {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 28px;
+}
+
+.np-btn {
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 2rem;
+  cursor: pointer;
+  padding: 8px;
+  transition: transform 0.15s, opacity 0.2s;
+  line-height: 1;
+}
+
+.np-btn:active {
+  transform: scale(0.88);
+  opacity: 0.7;
+}
+
+#np-btn-play {
+  font-size: 3.2rem;
+  color: var(--accent);
+}
+
+#np-queue {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+#np-queue-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+#np-queue-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+#np-queue-card:active {
+  background: rgba(255,255,255,0.15);
+}
+
+#np-queue-card img {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.np-queue-info {
+  flex: 1;
+}
+
+.np-queue-song-title {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.np-queue-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.np-queue-arrow {
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+/* ===== Hero ===== */
+#hero {
+  position: relative;
+  text-align: center;
+  padding: 50px 20px 36px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #0f3460 0%, #1a1a2e 60%);
+  isolation: isolate;
+}
+
+#hero-bg {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(35px) brightness(0.3) saturate(1.4);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  z-index: 0;
+}
+
+#hero-bg.visible {
+  opacity: 1;
+}
+
+/* הילה זוהרת מאחורי התמונה */
+#hero-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -60%);
+  width: 260px;
+  height: 260px;
+  background: radial-gradient(circle, rgba(233,69,96,0.35) 0%, transparent 70%);
+  pointer-events: none;
+  animation: pulse-glow 3s ease-in-out infinite;
+  z-index: 1;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.7; transform: translate(-50%, -60%) scale(1); }
+  50%       { opacity: 1;   transform: translate(-50%, -60%) scale(1.12); }
+}
+
+#hero-img {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  border-radius: 36px;
+  box-shadow: 0 28px 70px rgba(0,0,0,0.75);
+  animation: float 4s ease-in-out infinite;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+
+#hero-title {
+  position: relative;
+  z-index: 1;
+  margin-top: 24px;
+  font-size: 2rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 1px;
+}
+
+#hero-sub {
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+}
+
+/* ===== רשימת שירים ===== */
+#song-list {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--bg-card);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  border: 2px solid transparent;
+}
+
+.song-card:active {
+  transform: scale(0.98);
+}
+
+.song-card.active {
+  border-color: var(--accent);
+  background: #1e2a4a;
+}
+
+.song-card img {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.song-card .song-info {
+  flex: 1;
+}
+
+.song-card .song-title {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.song-card .song-number {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.song-card .play-icon {
+  font-size: 1.4rem;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.song-card.active .play-icon {
+  opacity: 1;
+}
+
+/* ===== נגן ===== */
+#player {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 0;
+  height: var(--player-height);
+  background: var(--bg-player);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 16px 8px;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+  z-index: 100;
+}
+
+/* פס התקדמות */
+#progress-container {
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  position: relative;
+}
+
+#progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.3s linear;
+}
+
+/* תוכן הנגן */
+#player-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#player-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+#player-title {
+  flex: 1;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* כפתורי שליטה */
+#player-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.ctrl-btn {
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 1.4rem;
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.2s, transform 0.1s;
+  line-height: 1;
+}
+
+.ctrl-btn:active {
+  transform: scale(0.9);
+}
+
+#btn-play-pause {
+  font-size: 1.8rem;
+  color: var(--accent);
+}
+
+/* ===== מסך ריק ===== */
+#empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+
+#empty-state .emoji {
+  font-size: 3rem;
+}
+
+#empty-state p {
+  margin-top: 12px;
+  font-size: 0.95rem;
+}

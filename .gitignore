@@ -1,0 +1,5 @@
+.DS_Store
+*.gitkeep
+# קבצים פרטיים: המקוריים והסיסמה. לא עולים ל-GitHub לעולם
+private/
+.password
