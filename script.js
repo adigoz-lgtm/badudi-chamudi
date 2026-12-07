@@ -62,6 +62,20 @@ async function openLibrary(rawKey) {
   SONGS = list;
 }
 
+// שומר ברקע את כל השירים (מוצפנים) בטלפון, כדי שהאפליקציה תעבוד גם בלי אינטרנט
+async function cacheAllSongsInBackground() {
+  if (!('caches' in window) || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  for (const song of SONGS) {
+    try {
+      if (await caches.match(song.audio)) continue;
+      const res = await fetch(song.audio); // ה-service worker שומר את הקובץ בדרך
+      await res.blob();
+    } catch (e) {
+      return; // אין אינטרנט – ננסה בפעם הבאה
+    }
+  }
+}
+
 function isWrongKey(err) {
   return err && err.name === 'OperationError';
 }
@@ -78,6 +92,7 @@ function isWrongKey(err) {
   function unlocked() {
     lockScreen.classList.add('hidden');
     init();
+    setTimeout(cacheAllSongsInBackground, 3000);
   }
 
   function showLock() {

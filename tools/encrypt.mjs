@@ -94,8 +94,16 @@ const version = crypto.createHash('sha256')
   .update(fs.readFileSync(path.join(DATA, 'library.bin')))
   .update(fs.readFileSync(path.join(ROOT, 'script.js')))
   .update(fs.readFileSync(path.join(ROOT, 'style.css')))
-  .update(fs.readFileSync(path.join(ROOT, 'index.html')))
+  .update(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\?v=[\w-]+/g, ''))
+  .update(fs.readFileSync(path.join(ROOT, 'service-worker.js'), 'utf8').replace(/const CACHE_NAME = '[^']*';/, '').replace(/\/\/ DATA-FILES-START[\s\S]*\/\/ DATA-FILES-END/, ''))
   .digest('hex').slice(0, 10);
+
+// מספר גרסה בכתובת של script.js ו-style.css, כדי שהטלפון לא ישתמש בעותק ישן שלהם
+const indexPath = path.join(ROOT, 'index.html');
+const indexHtml = fs.readFileSync(indexPath, 'utf8')
+  .replace(/(href="style\.css)(\?v=[\w-]+)?"/, `$1?v=${version}"`)
+  .replace(/(src="script\.js)(\?v=[\w-]+)?"/, `$1?v=${version}"`);
+fs.writeFileSync(indexPath, indexHtml);
 
 const swPath = path.join(ROOT, 'service-worker.js');
 let sw = fs.readFileSync(swPath, 'utf8');

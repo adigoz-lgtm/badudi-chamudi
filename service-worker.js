@@ -1,7 +1,8 @@
 // שם ה-cache ורשימת קבצי data מתעדכנים אוטומטית ע"י tools/encrypt.mjs
-const CACHE_NAME = 'badudi-246ad58474';
+const CACHE_NAME = 'badudi-ba58a69a3d';
 
-const CACHE_FILES = [
+// קבצי האפליקציה עצמה: נשמרים מיד בהתקנה (קטנים, כדי שעדכון יהיה מהיר)
+const APP_FILES = [
   './',
   './index.html',
   './style.css',
@@ -10,6 +11,11 @@ const CACHE_FILES = [
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './data/library.bin',
+];
+
+// קבצי השירים והתמונות המוצפנים. נשמרים ברקע אחרי הכניסה (script.js), לא בהתקנה
+const DATA_FILES = [
   // DATA-FILES-START (נוצר אוטומטית ע"י tools/encrypt.mjs)
   './data/09c4cdbc71c0a4a1af1d.bin',
   './data/13cea921d34fa3d660dc.bin',
@@ -39,36 +45,70 @@ const CACHE_FILES = [
   // DATA-FILES-END
 ];
 
-// התקנה – שמירת קבצים ב-cache
+// התקנה – שמירת קבצי האפליקציה בלבד
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHE_FILES))
+    // cache: 'reload' – לוקחים מהשרת ולא מזיכרון זמני של הדפדפן, כדי לא לשמור גרסה ישנה
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(APP_FILES.map((url) => new Request(url, { cache: 'reload' })))
+    )
   );
   self.skipWaiting();
 });
 
-// הפעלה – מחיקת cache ישן
+// הפעלה – מחיקת cache ישן. אם זה עדכון, מרעננים חלונות פתוחים כדי שיעברו לגרסה החדשה
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const old = keys.filter((key) => key !== CACHE_NAME);
+    await Promise.all(old.map((key) => caches.delete(key)));
+    await self.clients.claim();
+    if (old.length > 0) {
+      const windows = await self.clients.matchAll({ type: 'window' });
+      windows.forEach((client) => {
+        try { client.navigate(client.url); } catch (e) {}
+      });
+    }
+  })());
 });
 
-// בקשות רשת – Cache First
+function isImmutableData(url) {
+  // קבצי data עם שם לפי תוכן לא משתנים לעולם, לכן מה-cache קודם
+  return url.pathname.includes('/data/') && !url.pathname.endsWith('/library.bin');
+}
+
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (isImmutableData(url)) {
+    // Cache First
+    event.respondWith(
+      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
-        return response;
-      });
-    }).catch(() => caches.match('./index.html'))
+        return res;
+      }))
+    );
+    return;
+  }
+
+  // קבצי האפליקציה: Network First, כדי שתמיד תיפתח הגרסה העדכנית. בלי אינטרנט – מה-cache
+  // cache: 'no-cache' – תמיד בודקים מול השרת אם יש גרסה חדשה
+  event.respondWith(
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+      }
+      return res;
+    }).catch(() =>
+      caches.match(req, { ignoreSearch: true })
+        .then((cached) => cached || caches.match('./index.html'))
+    )
   );
 });
